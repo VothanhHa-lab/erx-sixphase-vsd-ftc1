@@ -2,15 +2,15 @@
 \usepackage{amsmath,amssymb}
 \usetikzlibrary{arrows.meta,calc,positioning}
 \begin{document}
-\begin{tikzpicture}[font=\footnotesize, >=Stealth, line width=0.6pt,
+\begin{tikzpicture}[font=\footnotesize, >=Stealth, line width=1.5pt,
   blk/.style={draw, fill=white, align=center, inner sep=1.5pt},
   sumn/.style={draw, circle, minimum size=3.2mm, inner sep=0pt, fill=white, path picture={
-      \draw[line width=0.4pt] (path picture bounding box.north west)--(path picture bounding box.south east)
+      \draw[line width=1.0pt] (path picture bounding box.north west)--(path picture bounding box.south east)
                               (path picture bounding box.north east)--(path picture bounding box.south west);}},
   sg/.style={font=\scriptsize},
-  A/.style={black, line width=1.0pt},
-  X/.style={black, line width=1.0pt, densely dashed},
-  ftc/.style={->, black, dash pattern=on 3pt off 1.5pt on 0.8pt off 1.5pt, line width=0.8pt}]
+  A/.style={black, line width=2.2pt},
+  X/.style={black, line width=2.2pt, densely dashed},
+  ftc/.style={->, black, dash pattern=on 3pt off 1.5pt on 0.8pt off 1.5pt, line width=1.5pt}]
 
 % ---------------- speed loop and current references ----------------
 \node[sumn] (s0) at (0.6,7.6) {};
@@ -43,7 +43,7 @@
 \node[blk, minimum width=10mm, minimum height=33mm] (al) at (8.1,6.7) {Volt.\\alloc.\\[2pt]$d$--$q$\\priority\\[2pt]$z$\\reserve\\$0.1u_{\max}$};
 \foreach \p/\l in {pid/u_d^*, piq/u_q^*, pz1/u_{z1}^*, pz2/u_{z2}^*} \draw[->] (\p) -- node[sg, above]{$\l$} (\p -| al.west);
 \node[blk, minimum width=12mm, minimum height=33mm] (ivsd) at (9.6,6.7) {};
-\draw[line width=0.4pt] (ivsd.south west) -- (ivsd.north east);
+\draw[line width=1.0pt] (ivsd.south west) -- (ivsd.north east);
 \node[sg, align=left, anchor=north west] at (ivsd.north west) {$dq$\\$z_1z_2$\\$o_1o_2$};
 \node[sg, align=right, anchor=south east] at (ivsd.south east) {$abc$\\$xyz$};
 \node[sg, above=0pt of ivsd] {$\mathbf{T}^{-1}$, Park$^{-1}$};
@@ -62,13 +62,13 @@
 \draw[->, A] (inv1.east) -- ++(0.35,0) |- ($(mot.west)+(0,0.25)$);
 \draw[->, X] (inv2.east) -- ++(0.35,0) |- ($(mot.west)+(0,-0.25)$);
 \node[blk, minimum width=9mm, minimum height=7mm] (load) at (16.7,6.7) {Load};
-\draw[line width=1.6pt] (mot.east) -- (load.west);
+\draw[line width=2.5pt] (mot.east) -- (load.west);
 \node[blk, minimum width=9mm, minimum height=6mm] (enc) at (16.7,5.1) {Enc.};
 \draw[->] (16.2,6.7) |- (enc.west);
 
 % ---------------- feedback through VSD ----------------
 \node[blk, minimum width=12mm, minimum height=17mm] (vsd) at (9.6,3.3) {};
-\draw[line width=0.4pt] (vsd.south west) -- (vsd.north east);
+\draw[line width=1.0pt] (vsd.south west) -- (vsd.north east);
 \node[sg, align=left, anchor=north west] at (vsd.north west) {$abc$\\$xyz$};
 \node[sg, align=right, anchor=south east] at (vsd.south east) {$dq$\\$z_1z_2$};
 \node[sg, anchor=north] at (vsd.north) {};
@@ -96,7 +96,7 @@
 \draw[->] (enc.south) -- (16.7,2.2) -- node[sg, above, pos=0.03]{$\omega_m$} (0.6,2.2) -- (s0.south) node[sg, pos=0.95, left]{$-$};
 
 % ---------------- diagnosis and fault-tolerant operation ----------------
-\draw[black, dashed, line width=0.7pt, rounded corners=3pt, fill=gray!4] (-0.2,-0.45) rectangle (17.75,1.75);
+\draw[black, dashed, line width=1.5pt, rounded corners=3pt, fill=gray!4] (-0.2,-0.45) rectangle (17.75,1.75);
 \node[sg, black, anchor=north west, font=\scriptsize\bfseries] at (-0.15,1.72) {Training-free diagnosis in the $z$ plane and diagnosis-triggered fault-tolerant operation};
 \tikzset{dg/.style={blk, rounded corners=2pt, fill=gray!8, minimum height=10mm}}
 \node[dg, minimum width=20mm] (det) at (1.25,0.65) {Detection\\$J_z=\mathrm{RMS}(\underline{i}_z)$\\$J_z>\gamma$, 0.45~ms};

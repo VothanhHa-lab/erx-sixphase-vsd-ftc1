@@ -20,7 +20,7 @@ post = slice(900, 1600)
 for k, d in sim.items():
     print(k, "zRMS %.1f A, |mean i_z| %.1f A, |mean u_z*| %.1f V, ripple %.1f Nm" % (
         np.sqrt((abs(d["z"][post]) ** 2).mean()), np.abs(runmean(d["z"]))[post].mean(), np.abs(runmean(d["uz"]))[post].mean(), np.ptp(d["Te"][post])))
-t = np.arange(1600) / FS * 1e3; CG, CC = "#1f5fa8", "0.55"
+t = np.arange(1600) / FS * 1e3; CG, CC = "#1f5fa8", "k"
 plt.rcParams.update({"font.size": 8, "font.family": "serif"})
 fig, ax = plt.subplots(4, 2, figsize=(7.0, 7.6), sharex=True)
 d = sim[(0.6, "GA")]
@@ -37,7 +37,7 @@ for g, col, lab in [("CONV", CC, "conventional PI"), ("GA", CG, "PI-GA")]:
 ax[0, 0].set_title("PI-GA, 0.6 of rated torque", loc="left"); ax[0, 1].set_title("both controllers, 0.05 of rated torque", loc="left")
 for a_, yl in zip(ax[:, 0], ["set ABC (A)", "$z$ current (A)", "$J_z$ (A)", "$T_e$ (N m)"]): a_.set_ylabel(yl)
 for a_, yl in zip(ax[:, 1], ["$i_{z1}$ (A)", r"$|\bar{i}_z|$ (A)", r"$|\bar{u}^*_z|$ (V)", "$T_e$ (N m)"]): a_.set_ylabel(yl)
-for a_ in ax.flat: a_.axvline(40, color="0.4", ls=":", lw=1.5); a_.grid(alpha=0.25)
+for a_ in ax.flat: a_.axvline(40, color="k", ls=":", lw=1.5); a_.grid(alpha=0.25)
 for j in range(2): ax[3, j].set_xlabel("time (ms)")
 for a_, loc in [(ax[0, 0], "upper left"), (ax[1, 0], "lower left"), (ax[2, 0], "upper left"), (ax[3, 0], "lower left"), (ax[1, 1], "upper left")]: a_.legend(fontsize=7, loc=loc)
 for i, l in enumerate("abcdefgh"): ax.flat[i].text(-0.2, 1.02, l, transform=ax.flat[i].transAxes, fontweight="bold")
