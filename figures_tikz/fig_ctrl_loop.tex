@@ -2,7 +2,7 @@
 \usepackage{amsmath,amssymb,bm}
 \usetikzlibrary{arrows.meta,calc,positioning}
 \begin{document}
-\begin{tikzpicture}[font=\footnotesize, >={Stealth[length=2.2mm,width=1.5mm]}, line width=1.5pt,
+\begin{tikzpicture}[font=\footnotesize, >={Stealth[length=2.2mm,width=1.5mm]}, line width=1.1pt,
   blk/.style={draw, fill=white, align=center, inner sep=2pt, minimum height=8mm},
   sumn/.style={draw, circle, minimum size=3.6mm, inner sep=0pt, fill=white},
   sg/.style={font=\scriptsize},
@@ -13,7 +13,7 @@
 \draw[->] (-0.5,5.0) node[left]{$\omega_m^*$} -- (s0);
 \node[sg] at (0.2,5.2) {$+$};
 \node[blk, minimum width=9mm] (piw) at (1.55,5.0) {PI$_\omega$};
-\node[blk, minimum width=9mm] (sat) at (2.65,5.0) {\tikz[line width=1.5pt]{\draw (0,-0.14)--(0.1,-0.14)--(0.3,0.14)--(0.4,0.14);}};
+\node[blk, minimum width=9mm] (sat) at (2.65,5.0) {\tikz[line width=0.8pt]{\draw (0,-0.14)--(0.1,-0.14)--(0.3,0.14)--(0.4,0.14);}};
 \node[blk, minimum width=17mm, minimum height=12mm] (ref) at (4.5,5.0) {Current\\reference\\$\delta=40^\circ$};
 \draw[->] (s0) -- (piw);
 \draw[->] (piw) -- (sat);
@@ -62,7 +62,7 @@
 \draw[->] (inv2.east) -- (19.4,3.4) |- ($(mot.west)+(0,-0.3)$);
 \node[draw, minimum width=5mm, minimum height=8mm] (enc) at (21.95,4.2) {};
 \node[sg] at (21.95,5.0) {Encoder};
-\draw[line width=2.5pt] (mot.east) -- (enc.west);
+\draw[line width=2.0pt] (mot.east) -- (enc.west);
 
 % ======================= current feedback =======================
 \node[dot] at (19.05,5.0) {}; \node[dot] at (19.05,3.4) {};
