@@ -1,5 +1,7 @@
 # erx-sixphase-vsd-ftc1
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24851425.svg)](https://doi.org/10.5281/zenodo.24851425)
+
 Simulation code and data for the manuscript
 
 > P. T. Giang, V. H. Phuong, V. T. Ha, *Finite-element-calibrated, training-free open-switch diagnosis and fault-tolerant operation
@@ -23,6 +25,6 @@ All results are simulation-based. No hardware-in-the-loop or experimental data a
 Code: MIT License (see `LICENSE`). Data in `data_jmag/`: CC BY 4.0.
 
 ## Citation
-See `CITATION.cff`. The archived release has a Zenodo DOI (badge added after the first release).
+See `CITATION.cff`. Archived at Zenodo: https://doi.org/10.5281/zenodo.24851425
 
 | `hil/` | Real-time C implementation of the detector and locators (`vsd_diag.c/.h`), replay harness and HIL test plan. Regenerate `cases.bin` with `python/part27_hil_export.py`, then `gcc -O2 -std=gnu99 test_vsd_diag.c vsd_diag.c -lm`. |

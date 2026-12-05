@@ -4,6 +4,7 @@ title: "erx-sixphase-vsd-ftc: simulation code for VSD open-switch diagnosis and 
 version: "1.0.0"
 date-released: "2026-12-05"
 license: MIT
+doi: "10.5281/zenodo.24851425"
 authors:
   - family-names: "Pham"
     given-names: "Thi Giang"
