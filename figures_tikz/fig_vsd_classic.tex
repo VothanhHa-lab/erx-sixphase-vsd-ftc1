@@ -1,0 +1,121 @@
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize, >=Stealth, line width=0.6pt,
+  blk/.style={draw, fill=white, align=center, inner sep=1.5pt},
+  sumn/.style={draw, circle, minimum size=3.2mm, inner sep=0pt, fill=white, path picture={
+      \draw[line width=0.4pt] (path picture bounding box.north west)--(path picture bounding box.south east)
+                              (path picture bounding box.north east)--(path picture bounding box.south west);}},
+  sg/.style={font=\scriptsize},
+  A/.style={black, line width=1.0pt},
+  X/.style={black, line width=1.0pt, densely dashed},
+  ftc/.style={->, black, dash pattern=on 3pt off 1.5pt on 0.8pt off 1.5pt, line width=0.8pt}]
+
+% ---------------- speed loop and current references ----------------
+\node[sumn] (s0) at (0.6,7.6) {};
+\node[blk, minimum width=8mm, minimum height=6mm] (pis) at (1.65,7.6) {PI};
+\node[blk, minimum width=15mm, minimum height=14mm] (mtpa) at (3.3,7.6) {MTPA\\(JMAG)\\$\delta=40^\circ$, FW\\$I\le D I_{\max}$};
+\node[blk, minimum width=15mm, minimum height=12mm] (zref) at (3.3,5.8) {$z$ reference\\healthy: 0\\fault: ML};
+\draw[->] (-0.4,7.6) node[left]{$\omega_m^*$} -- (s0) node[sg, pos=0.75, above]{$+$};
+\draw[->] (s0) -- (pis);
+\draw[->] (pis) -- node[sg, above]{$T_e^*$} (mtpa);
+
+% sums
+\node[sumn] (sd)  at (4.75,8.0) {};
+\node[sumn] (sq)  at (5.00,7.2) {};
+\node[sumn] (sz1) at (5.25,6.2) {};
+\node[sumn] (sz2) at (5.50,5.4) {};
+\draw[->] (mtpa.east |- sd) -- node[sg, above, pos=0.4]{$i_d^*$} (sd);
+\draw[->] (mtpa.east |- sq) -- node[sg, above, pos=0.35]{$i_q^*$} (sq);
+\draw[->] (zref.east |- sz1) -- node[sg, above, pos=0.3]{$i_{z1}^*$} (sz1);
+\draw[->] (zref.east |- sz2) -- node[sg, above, pos=0.3]{$i_{z2}^*$} (sz2);
+
+% current controllers
+\node[blk, minimum width=12mm, minimum height=5mm] (pid) at (6.55,8.0) {PI-GA};
+\node[blk, minimum width=12mm, minimum height=5mm] (piq) at (6.55,7.2) {PI-GA};
+\node[blk, minimum width=12mm, minimum height=5mm] (pz1) at (6.55,6.2) {PI-GA+R};
+\node[blk, minimum width=12mm, minimum height=5mm] (pz2) at (6.55,5.4) {PI-GA+R};
+\foreach \s/\p in {sd/pid, sq/piq, sz1/pz1, sz2/pz2} \draw[->] (\s) -- (\p);
+\node[sg, align=center] at (6.55,8.55) {+ decoupling};
+
+% voltage allocation and inverse VSD
+\node[blk, minimum width=10mm, minimum height=33mm] (al) at (8.1,6.7) {Volt.\\alloc.\\[2pt]$d$--$q$\\priority\\[2pt]$z$\\reserve\\$0.1u_{\max}$};
+\foreach \p/\l in {pid/u_d^*, piq/u_q^*, pz1/u_{z1}^*, pz2/u_{z2}^*} \draw[->] (\p) -- node[sg, above]{$\l$} (\p -| al.west);
+\node[blk, minimum width=12mm, minimum height=33mm] (ivsd) at (9.6,6.7) {};
+\draw[line width=0.4pt] (ivsd.south west) -- (ivsd.north east);
+\node[sg, align=left, anchor=north west] at (ivsd.north west) {$dq$\\$z_1z_2$\\$o_1o_2$};
+\node[sg, align=right, anchor=south east] at (ivsd.south east) {$abc$\\$xyz$};
+\node[sg, above=0pt of ivsd] {$\mathbf{T}^{-1}$, Park$^{-1}$};
+\foreach \y in {7.8,7.2,6.2,5.6} \draw[->] (al.east |- 0,\y) -- (ivsd.west |- 0,\y);
+
+% PWM, inverters, machine, load
+\node[blk, minimum width=12mm, minimum height=33mm] (pwm) at (11.2,6.7) {PWM\\10 kHz\\[3pt]gate\\enable};
+\draw[->, A] (ivsd.east |- 0,7.6) -- node[sg, above]{$u_{abc}^*$} (pwm.west |- 0,7.6);
+\draw[->, X] (ivsd.east |- 0,5.8) -- node[sg, above]{$u_{xyz}^*$} (pwm.west |- 0,5.8);
+\node[blk, minimum width=13mm, minimum height=12mm] (inv1) at (12.85,7.6) {Inv.~1\\$A,B,C$};
+\node[blk, minimum width=13mm, minimum height=12mm] (inv2) at (12.85,5.8) {Inv.~2\\$X,Y,Z$};
+\node[sg] at (12.85,8.45) {$V_{dc}=360$~V};
+\draw[->] (pwm.east |- inv1) -- (inv1);
+\draw[->] (pwm.east |- inv2) -- (inv2);
+\node[draw, circle, minimum size=17mm, align=center, fill=white, inner sep=0pt] (mot) at (15.0,6.7) {\scriptsize IPMSM\\[-1pt]\scriptsize six-phase\\[-1pt]\scriptsize (JMAG)};
+\draw[->, A] (inv1.east) -- ++(0.35,0) |- ($(mot.west)+(0,0.25)$);
+\draw[->, X] (inv2.east) -- ++(0.35,0) |- ($(mot.west)+(0,-0.25)$);
+\node[blk, minimum width=9mm, minimum height=7mm] (load) at (16.7,6.7) {Load};
+\draw[line width=1.6pt] (mot.east) -- (load.west);
+\node[blk, minimum width=9mm, minimum height=6mm] (enc) at (16.7,5.1) {Enc.};
+\draw[->] (16.2,6.7) |- (enc.west);
+
+% ---------------- feedback through VSD ----------------
+\node[blk, minimum width=12mm, minimum height=17mm] (vsd) at (9.6,3.3) {};
+\draw[line width=0.4pt] (vsd.south west) -- (vsd.north east);
+\node[sg, align=left, anchor=north west] at (vsd.north west) {$abc$\\$xyz$};
+\node[sg, align=right, anchor=south east] at (vsd.south east) {$dq$\\$z_1z_2$};
+\node[sg, anchor=north] at (vsd.north) {};
+
+\coordinate (ta) at (13.75,7.6); \coordinate (tx) at (13.95,5.8);
+\fill[black] (13.75,7.6) circle (1.3pt); \fill[black] (13.95,5.8) circle (1.3pt);
+\draw[->, A] (13.75,7.6) -- (13.75,3.75) -- node[sg, above, black]{$i_{abc}$} (vsd.east |- 0,3.75);
+\draw[->, X] (13.95,5.8) -- (13.95,2.85) -- node[sg, below, black, pos=0.5]{$i_{xyz}$} (vsd.east |- 0,2.85);
+% outputs to the sums
+\draw[->] (vsd.west |- 0,3.95) -- (4.75,3.95) node[sg, pos=0.12, above]{$i_d$} -- (sd.south) node[sg, pos=0.97, left]{$-$};
+\draw[->] (vsd.west |- 0,3.55) -- (5.00,3.55) node[sg, pos=0.12, above]{$i_q$} -- (sq.south) node[sg, pos=0.97, left]{$-$};
+\draw[->] (vsd.west |- 0,3.15) -- (5.25,3.15) node[sg, pos=0.12, above]{$i_{z1}$} -- (sz1.south) node[sg, pos=0.97, left]{$-$};
+\draw[->] (vsd.west |- 0,2.75) -- (5.50,2.75) node[sg, pos=0.12, above]{$i_{z2}$} -- (sz2.south) node[sg, pos=0.97, left]{$-$};
+% speed -> p -> omega_e -> 1/s -> theta_e (rotor flux angle)
+\fill (16.7,4.45) circle (1.3pt);
+\node[blk, minimum width=6mm, minimum height=5mm] (pp) at (12.75,4.45) {$p$};
+\node[blk, minimum width=7mm, minimum height=6mm] (integ) at (11.3,4.45) {$\frac{1}{s}$};
+\draw[->] (16.7,4.45) -- node[sg, above, pos=0.5]{$\omega_m$} (pp.east);
+\draw[->] (pp.west) -- node[sg, above]{$\omega_e$} (integ.east);
+\draw (integ.west) -- node[sg, above, pos=0.55]{$\theta_e$} (9.9,4.45);
+\fill (9.9,4.45) circle (1.3pt);
+\draw[->] (9.9,4.45) -- (9.9,5.05);
+\draw[->] (9.9,4.45) -- (9.9,4.15);
+% speed feedback
+\draw[->] (enc.south) -- (16.7,2.2) -- node[sg, above, pos=0.03]{$\omega_m$} (0.6,2.2) -- (s0.south) node[sg, pos=0.95, left]{$-$};
+
+% ---------------- diagnosis and fault-tolerant operation ----------------
+\draw[black, dashed, line width=0.7pt, rounded corners=3pt, fill=gray!4] (-0.2,-0.45) rectangle (17.75,1.75);
+\node[sg, black, anchor=north west, font=\scriptsize\bfseries] at (-0.15,1.72) {Training-free diagnosis in the $z$ plane and diagnosis-triggered fault-tolerant operation};
+\tikzset{dg/.style={blk, rounded corners=2pt, fill=gray!8, minimum height=10mm}}
+\node[dg, minimum width=20mm] (det) at (1.25,0.65) {Detection\\$J_z=\mathrm{RMS}(\underline{i}_z)$\\$J_z>\gamma$, 0.45~ms};
+\node[dg, minimum width=21mm] (win) at (3.85,0.65) {Window\\C: $T_e$ (sync)\\V: 2.5~ms, gated};
+\node[dg, minimum width=38mm] (vec) at (7.35,0.65) {Decision vectors\\C: $\bar{\underline{i}}_z=\langle\underline{i}_z\rangle_W$\\V: $\bar{\underline{e}}_z=\langle R_s\underline{i}_z+L_z\dot{\underline{i}}_z-\underline{u}_z^*\rangle_W$};
+\node[dg, minimum width=19mm] (rule) at (10.6,0.65) {Angle rule\\12 directions\\$5\vartheta_k,\ 5\vartheta_k+\pi$};
+\node[dg, minimum width=18mm] (pl) at (12.75,0.65) {Plausibility\\$r\le r_{\mathrm{thr}}$\\$|\bar{\underline{e}}_z|\ge m_{\mathrm{thr}}$};
+\node[blk, rounded corners=2pt, fill=gray!12, minimum height=10mm, minimum width=24mm] (rec) at (15.65,0.65) {pass: isolate leg $\hat k$,\\$\underline{i}_z^*$ (ML), $D\,I_{\max}$\\fail: safe stop};
+\draw[->] (det) -- (win); \draw[->] (win) -- (vec); \draw[->] (vec) -- (rule);
+\draw[->] (rule) -- node[sg, above]{$\hat k$} (pl); \draw[->] (pl) -- (rec);
+% inputs to diagnosis
+\fill (7.0,2.75) circle (1.3pt); \fill (7.25,3.15) circle (1.3pt);
+\draw[->] (7.25,3.15) -- (7.25,2.75) (7.0,2.75) -- (7.0,1.95) -- (1.25,1.95) node[sg, pos=0.5, above, yshift=3pt]{$\underline{i}_z=i_{z1}+j\,i_{z2}$} -- (det.north);
+\draw[->, dashed] (al.south) -- (8.1,1.15) node[sg, pos=0.06, left]{$\underline{u}_z^*$};
+% reconfiguration actions
+\draw[ftc] (rec.east) -- (17.5,0.65) -- (17.5,9.0) -| (pwm.north);
+\node[sg, black, anchor=south] at (14.0,9.0) {gate commands (leg $\hat k$ off / all off)};
+\draw[ftc] (rec.south) -- (15.65,-0.3) -- (-0.6,-0.3) |- (zref.west);
+\draw[ftc] (-0.6,5.8) |- ($(mtpa.south)+(0,-0.25)$) -- (mtpa.south);
+\node[sg, black, rotate=90, anchor=south] at (-0.6,3.6) {reconfiguration};
+\end{tikzpicture}
+\end{document}

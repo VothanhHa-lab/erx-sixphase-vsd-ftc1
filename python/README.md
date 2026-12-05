@@ -42,3 +42,5 @@ Total run time is a few minutes on a laptop CPU. All random draws are seeded.
 Note: `part5.py` writes the false-alarm traces and part of the margin study; the margin
 trade-off table (k_gamma, persistence) is computed from the same runs.
 - `data_jmag/` — JMAG dual-dq study (G3 pilot: torque, ripple, per-set flux linkages; 4x4 differential inductance matrix) used in table `tab:jmag` and the set-coupling paragraph; `fig_jmag_flux.pdf` is composed from the JMAG flux-density plots of cases G3P_017 and G3P_019.
+
+`part32_fig_fault_demo.py` draws figure 6 of the paper (fault signature with PI-GA at 0.6 load, both controllers at 0.05 load). Run it after `make_figs.py`, whose first figure is the older two-column version.

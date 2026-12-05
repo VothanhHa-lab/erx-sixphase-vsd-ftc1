@@ -156,7 +156,7 @@ for meth in ["none", "ideal", "C", "V"]:
         ax[1].axvline(d, **dict(sty[meth], lw=0.6, ls=":"))
 ax[0].set_xlabel("time after fault (ms)"); ax[0].set_ylabel("torque, 1 ms mean (N m)"); ax[0].set_title("(a) 2500 rpm, 0.75 load, dynamometer", fontsize=7.5)
 ax[1].axhline(1.0, color="k", ls=":", lw=0.8); ax[1].set_xlabel("time after fault (ms)"); ax[1].set_ylabel("peak phase current, 2 ms max (pu)")
-ax[1].set_title("(b) same case; dotted: decision", fontsize=7.5)
+ax[1].set_title("(b) same case, dotted lines: decision", fontsize=7.5)
 ax[2].set_xlabel("time after fault (ms)"); ax[2].set_ylabel("torque, 1 ms mean (N m)"); ax[2].set_title("(c) 1500 rpm, 0.4 load, speed control", fontsize=7.5)
 ax[0].legend(fontsize=6, loc="lower left")
 fig.tight_layout(); fig.savefig(OUT + "fig_ftc.pdf")

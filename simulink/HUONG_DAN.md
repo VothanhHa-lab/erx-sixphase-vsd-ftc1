@@ -45,7 +45,7 @@ plot(R.Te)
 
 ## Đã kiểm tra trước khi giao (GNU Octave, chế độ vòng lặp)
 - **Mô hình chẩn đoán** so với `sim6.py` (nghịch lưu lý tưởng, 360 V, FW, dự trữ z), lỗi AU, 3000 rpm, 0,6 pu, không nhiễu: sai lệch dòng đo 4·10⁻¹³ A, điện áp z 6·10⁻¹² V.
-- **Mô hình chịu lỗi** so với `sim_ftc.py` trên 4 trường hợp (`compare_ftc_with_python`): khóa quyết định, mẫu quyết định và nhánh cô lập trùng hoàn toàn; sai lệch mô-men lớn nhất 5·10⁻¹³, 4·10⁻¹³ và 1·10⁻¹² N·m ở ba trường hợp lỗi đơn (kể cả 2500 rpm/0,75 pu tải nặng); 0,40 N·m ở trường hợp lỗi kép + dừng an toàn, do làm tròn số ở khoảng thả nổi sau khi dừng.
+- **Mô hình chịu lỗi** so với `sim_ftc.py` trên 4 trường hợp (`compare_ftc_with_python`): khóa quyết định, mẫu quyết định và nhánh cô lập trùng hoàn toàn; sai lệch mô-men lớn nhất 5·10⁻¹³, 4·10⁻¹³ và 1·10⁻¹² N·m ở ba trường hợp lỗi đơn (kể cả 2500 rpm/0,75 pu tải nặng); ở trường hợp lỗi kép + dừng an toàn, mô-men trùng tới 4·10⁻¹³ N·m cho đến lúc dừng. Sau khi dừng, cả 12 van đều khóa, dòng pha gần bằng không và các nhánh đổi qua lại giữa dẫn điốt và thả nổi; trạng thái này nhạy với làm tròn số (chỉ cần nhiễu 10⁻¹² A trong chính mô hình MATLAB cũng làm mô-men lệch khoảng 0,4 N·m). Vì vậy đoạn sau khi dừng được so bằng giá trị trung bình và RMS: 0,016/0,004 N·m và 1,395/1,397 N·m (MATLAB/Python).
 - **Chưa chạy trên Simulink thật** (máy dựng không có MATLAB). Nếu `build_erx_model` hoặc `build_erx_ftc_model` báo lỗi, gửi lại nguyên văn thông báo; trong lúc chờ có thể đặt `use_simulink = false`.
 
 ## Gửi lại để đưa vào bài
@@ -71,9 +71,24 @@ Lưu ý: khâu 12ωe ổn định đến khoảng 4000 rpm; ở tốc độ cao 
 
 ## 5. Kiểm chứng bản 12/2026 (GNU Octave, chế độ vòng lặp)
 `compare_ftc_with_python` chạy 7 trường hợp so với `sim_ftc.py`. Khóa được chọn, mẫu quyết định và nhánh bị cô lập trùng hoàn toàn trong cả 7 trường hợp. Sai lệch mô-men lớn nhất:
-- 4 trường hợp mô hình chính: 3·10⁻¹³ đến 1·10⁻¹² N·m, trừ ca lỗi kép + dừng an toàn (0,40 N·m, do làm tròn số ở khoảng thả nổi sau khi dừng);
+- 4 trường hợp mô hình chính: 3·10⁻¹³ đến 1·10⁻¹² N·m, ca lỗi kép + dừng an toàn trùng tới 4·10⁻¹³ N·m cho đến lúc dừng, sau khi dừng so bằng trung bình và RMS (RMS 1,395/1,397 N·m);
 - sức điện động có hài + khâu cộng hưởng 5/7/12ωe: 3·10⁻¹² N·m;
 - bão hòa: 1·10⁻¹² N·m (trong 30 ms của ca kiểm tra, dòng chưa vượt 320 A nên hệ số bão hòa bằng 1);
 - L_z theo FEM (0,075 mH, hệ số z nhân 0,25): 6·10⁻¹³ N·m.
 
 **Chưa chạy trên MATLAB/Simulink thật.** Máy dựng bộ này không có MATLAB. Khi chạy lần đầu trên R2024a, nếu `build_erx_ftc_model` báo lỗi, gửi lại nguyên văn thông báo; trong lúc chờ có thể đặt `use_simulink = false` để chạy vòng lặp MATLAB thuần.
+
+## 6. Vẽ lại các hình chính của bài báo
+
+```matlab
+run_paper_figures            % chạy cả hai hình (dùng Simulink nếu có, nếu không dùng vòng lặp MATLAB)
+erx_fig_fault_demo(true)     % Hình 6: hở khóa trên pha A, không có tác động chịu lỗi
+erx_fig_ftc(true, 1, 3150)   % Hình kết quả chịu lỗi: lỗi A_U, hạt giống 3150
+```
+
+Kết quả: `fig_fault_demo_matlab.png`, `fig_ftc_matlab.png` và dữ liệu `.mat` cùng tên. Số ngẫu nhiên của MATLAB khác Python nên dạng sóng giống bài về hình dạng và mức độ, không trùng từng mẫu. Kiểm tra bằng Octave (vòng lặp MATLAB) cho:
+
+- Hình 6, tải 0,05: |i_z| trung bình 1,7 A (PI-GA) / 5,7 A (PI thường), |u_z*| trung bình 48,3 V / 13,1 V (bài: 1,3 / 5,2 A và 47 / 12,6 V).
+- Hình chịu lỗi, lỗi A_U: kịch bản B quyết định sau 8,15 ms (C) và 4,65 ms (V), kịch bản A sau 13,60 ms (C) và 6,10 ms (V), cô lập đúng nhánh A (bài: 7,95/4,45 ms và 10,45/2,95 ms ở trường hợp có V sớm nhất).
+
+Phần vẽ hình chưa chạy được trong môi trường kiểm tra (Octave không có công cụ đồ họa), cần chạy một lần trên MATLAB.

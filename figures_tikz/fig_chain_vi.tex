@@ -1,0 +1,32 @@
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage{amsmath,amssymb,fontspec}\setmainfont{Latin Modern Roman}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize, >={Stealth[length=2.2mm,width=1.5mm]}, line width=0.55pt,
+  blk/.style={draw, fill=white, align=center, inner sep=3pt, minimum height=17mm, text width=24mm},
+  sm/.style={font=\scriptsize, align=center},
+  grp/.style={draw, dashed, rounded corners=3pt, inner sep=5pt}]
+
+\node[blk] (h) at (0,0) {\textbf{Lành}\\[2pt]PI $d$--$q$ và $z$\\$\mathbf{i}_z^*=\mathbf{0}$};
+\node[blk, right=10mm of h] (d) {\textbf{1. Phát hiện}\\[2pt]$J_z=\mathrm{RMS}(\underline{i}_z)$\\$J_z>\gamma$ trong\\10 mẫu};
+\node[blk, right=7mm of d] (l) {\textbf{2. Định vị}\\[2pt]cửa sổ $W$\\vectơ C hoặc V\\gần nhất trong\\12 hướng $\to\hat k$};
+\node[blk, right=7mm of l] (p) {\textbf{3. Kiểm tra}\\\textbf{hợp lý}\\[2pt]$r\le r_{\mathrm{thr}}$\\$|\bar{\underline e}_z|\ge m_{\mathrm{thr}}$};
+\node[blk, right=12mm of p, text width=32mm] (r) {\textbf{4. Tái cấu hình}\\[2pt]cô lập nhánh $\hat k$\\dòng đặt $z$ ML\\+ khâu cộng hưởng $R(s)$\\giới hạn $D\,I_{\max}$};
+\node[blk, below=9mm of r, text width=32mm, minimum height=10mm] (s) {\textbf{Dừng an toàn}\\khóa mọi van};
+\node[blk, right=7mm of r, text width=22mm] (o) {\textbf{Vận hành}\\\textbf{sau lỗi}\\[2pt]mô-men êm,\\hệ số tổn hao 1,5};
+
+\draw[->] (h) -- node[sm, above]{lỗi} (d);
+\draw[->] (d) -- node[sm, above]{$n_0$} (l);
+\draw[->] (l) -- node[sm, above]{$\hat k$} (p);
+\draw[->] (p) -- node[sm, above]{đạt} (r);
+\draw[->] (p.south) |- node[sm, above, pos=0.75]{không đạt} (s.west);
+\draw[->] (r) -- (o);
+
+\node[grp, fit=(d)(l)(p), label={[sm]above:\textbf{Chẩn đoán không cần huấn luyện} (mục 3)}] {};
+\node[grp, fit=(r)(o), label={[sm]above:\textbf{Điều khiển chịu lỗi} (mục 4)}] {};
+
+\node[sm, below=3.5mm of d] {trung bình 1,4~ms\\sau lỗi};
+\node[sm, below=3.5mm of l] {V: 2,5~ms (ngưỡng cổng)\\C: một chu kỳ $T_e$};
+\node[sm, anchor=north east] at ($(p.south)+(-1mm,-3.5mm)$) {hở đúng\\một khóa?};
+\end{tikzpicture}
+\end{document}
