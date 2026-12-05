@@ -5,12 +5,14 @@ function [i6, th, we, Te, wm] = erx_power_plant(t, duty, off, Pp)
 % diode rail while current flows, floating at zero current), six-phase IPMSM in VSD coordinates.
 % Outputs are the state at the start of the step (sampled by the controller); the state is then
 % advanced with the duty and gate-off commands of this step (they come through a unit delay).
-% Pp: [p Rs Ld Lq Lz psi J B TL dt th0 wm0 id0 iq0 Vdc td fsw Vce0 rce Vf0 rd fault t_fault fault2 t_free speed_free]
+% Pp: [p Rs Ld Lq Lz psi J B TL dt th0 wm0 id0 iq0 Vdc td fsw Vce0 rce Vf0 rd fault t_fault fault2 t_free speed_free ...
+%      a5 a7 a11 a13 ph5 ph7 ph11 ph13 sat]   (harmonic back-EMF amplitudes/phases, sat = 1: first-order FE saturation)
 persistent idq iz wmS thS
 p = Pp(1); Rs = Pp(2); Ld = Pp(3); Lq = Pp(4); Lz = Pp(5); psi = Pp(6); J = Pp(7); B = Pp(8);
 TL = Pp(9); dt = Pp(10); Vdc = Pp(15); td = Pp(16); fsw = Pp(17);
 Vce0 = Pp(18); rce = Pp(19); Vf0 = Pp(20); rd = Pp(21); fid = Pp(22); tf = Pp(23); fid2 = Pp(24);
 tfree = Pp(25); sfree = Pp(26);
+HA = Pp(27:30); HP = Pp(31:34); HN = [5 7 11 13]; satOn = Pp(35) > 0.5;
 thv = [0 -120 120 30 -90 150]*pi/180;
 T = sqrt(1/3)*[cos(thv); sin(thv); cos(5*thv); sin(5*thv); [1 1 1 0 0 0]; [0 0 0 1 1 1]];
 if isempty(idq) || t < 0.5*dt
@@ -20,6 +22,16 @@ weS = p*wmS; cs = cos(thS); sn = sin(thS);
 iab = [idq(1)*cs - idq(2)*sn; idq(1)*sn + idq(2)*cs];
 iph = T.'*[iab; iz; 0; 0];
 i6 = iph; th = thS; wm = wmS; we = weS;
+ssat = 1;
+if satOn   % factor from the FE/model torque ratio vs per-set peak current (sim_ftc.sat_fe)
+    ssat = interp1([0 320 1000 2000 1e9], [1 1 0.4865/0.9765 0.2272/0.9765 0.2272/0.9765], max(max(abs(iph(1:3))), max(abs(iph(4:6)))));
+end
+Ld = Ld*ssat; Lq = Lq*ssat; Lz = Lz*ssat; psi = psi*ssat;
+eh = zeros(6,1);
+if any(HA)
+    E1 = weS*psi/sqrt(3);
+    for h = 1:4, eh = eh + HA(h)*E1*cos(HN(h)*(thS - thv(:)) + HP(h)); end
+end
 Te = p*(psi*idq(2) + (Ld - Lq)*idq(1)*idq(2));
 % ---------------- inverter ----------------
 nst = round(t/dt); npc = round(8/(fsw*dt));               % carrier sub-samples per PWM period (160)
@@ -35,7 +47,7 @@ if t >= tf - 1e-12
         k = floor((fid - 1)/2) + 1; upper = mod(fid - 1, 2) == 0;
         if ~offL(k)
             ik = iph(k); vn = vpole(k);
-            dph = to_ph(dphase(vpole, T, cs, sn, idq, iz, weS, Rs, Ld, Lq, Lz, psi), T, cs, sn);
+            dph = to_ph(dphase(vpole, T, cs, sn, idq, iz, weS, Rs, Ld, Lq, Lz, psi, eh), T, cs, sn);
             inext = ik + dt*dph(k);
             w = zeros(6,1); w(k) = 1;
             if k <= 3, w(1:3) = w(1:3) - 1/3; else, w(4:6) = w(4:6) - 1/3; end
@@ -62,13 +74,13 @@ if any(offL)
     ep = 1e-6; vD = Vf0 + rd*ai;
     vpole(offL & iph > ep) = -vD(offL & iph > ep);
     vpole(offL & iph < -ep) = Vdc + vD(offL & iph < -ep);
-    base = to_ph(dphase(vpole, T, cs, sn, idq, iz, weS, Rs, Ld, Lq, Lz, psi), T, cs, sn); inext = iph + dt*base;
+    base = to_ph(dphase(vpole, T, cs, sn, idq, iz, weS, Rs, Ld, Lq, Lz, psi, eh), T, cs, sn); inext = iph + dt*base;
     fl = offL & ((abs(iph) <= ep) | ((iph > ep) & (inext < 0)) | ((iph < -ep) & (inext > 0)));
     if any(fl)
         S = zeros(6,6);
         for j = 1:6
             if fl(j)
-                v2 = vpole; v2(j) = v2(j) + 1; S(:, j) = dt*(to_ph(dphase(v2, T, cs, sn, idq, iz, weS, Rs, Ld, Lq, Lz, psi), T, cs, sn) - base);
+                v2 = vpole; v2(j) = v2(j) + 1; S(:, j) = dt*(to_ph(dphase(v2, T, cs, sn, idq, iz, weS, Rs, Ld, Lq, Lz, psi, eh), T, cs, sn) - base);
             end
         end
         Sm = S.*double(fl*fl.'); rhs = -inext.*fl;
@@ -77,7 +89,7 @@ if any(offL)
     end
 end
 % ---------------- machine ----------------
-d = dphase(vpole, T, cs, sn, idq, iz, weS, Rs, Ld, Lq, Lz, psi);
+d = dphase(vpole, T, cs, sn, idq, iz, weS, Rs, Ld, Lq, Lz, psi, eh);
 idq = idq + dt*d(1:2); iz = iz + dt*d(3:4);
 if sfree > 0.5 && t >= tfree
     wmS = wmS + dt*(Te - TL - B*wmS)/J;
@@ -86,9 +98,9 @@ thS = thS + dt*p*wmS;
 
 end
 
-function dd = dphase(vp, T, cs, sn, idq, iz, weS, Rs, Ld, Lq, Lz, psi)
+function dd = dphase(vp, T, cs, sn, idq, iz, weS, Rs, Ld, Lq, Lz, psi, eh)
 va = vp; va(1:3) = va(1:3) - mean(va(1:3)); va(4:6) = va(4:6) - mean(va(4:6));
-uu = T*va; ud = uu(1)*cs + uu(2)*sn; uq = -uu(1)*sn + uu(2)*cs;
+uu = T*va - T*eh; ud = uu(1)*cs + uu(2)*sn; uq = -uu(1)*sn + uu(2)*cs;
 dd = [(ud - Rs*idq(1) + weS*Lq*idq(2))/Ld; (uq - Rs*idq(2) - weS*(Ld*idq(1) + psi))/Lq; (uu(3:4) - Rs*iz)/Lz];
 end
 

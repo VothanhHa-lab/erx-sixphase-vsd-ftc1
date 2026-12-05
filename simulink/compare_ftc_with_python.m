@@ -1,5 +1,5 @@
 %COMPARE_FTC_WITH_PYTHON  Noise-free check of the fault-tolerant model against sim_ftc.py.
-% Runs four reference cases (in Simulink if available, else the MATLAB loop) and compares the
+% Runs seven reference cases (main model; harmonic EMF + resonant terms; saturation; FE z-plane inductance) (in Simulink if available, else the MATLAB loop) and compares the
 % torque trace, the decided switch, the decision sample and the isolated leg.
 ref = jsondecode(fileread('python_ftc_reference.json')); E = ref.exact_cases;
 useSL = exist('sim', 'file') == 2 || exist('sim', 'builtin') == 5;
@@ -7,7 +7,8 @@ if useSL && ~exist('erx_sixphase_ftc.slx', 'file'), build_erx_ftc_model; end
 if useSL, load_system('erx_sixphase_ftc'); end
 fprintf('%-28s %8s %8s %6s %12s\n', 'case', 'switch', 'sample', 'leg', 'max|dTe| Nm');
 for i = 1:numel(E)
-    e = E(i); o = e.opt; o.spread = 0; o.gain_spread = 0; o.t_run = 0.03;
+    if iscell(E), e = E{i}; else, e = E(i); end
+    o = e.opt; o.spread = 0; o.gain_spread = 0; o.t_run = 0.03;
     if isfield(o, 'plaus') && o.plaus, o.plaus = true; end
     C = erx_case_params_ftc(e.rpm, e.load, e.fault, 0, 1, o);
     R = erx_run_case_ftc(C, useSL);

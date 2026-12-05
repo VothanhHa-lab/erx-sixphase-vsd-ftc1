@@ -38,7 +38,7 @@ def simulate_ftc(cases, method="V", mode="ML", Vdc=360.0, fw=True, drops=None, g
                  t_pre=0.08, t_fault=0.010, t_run=0.12, seed=0, gains="GA", kfw=300.0,
                  w_fast=2.5e-3, m_fast=0.025, plaus=None, plaus_action="SS", force_leg=None,
                  fault2=None, speed_free=True, spread=0.05, gain_spread=0.005, kr=1500.0, wc=5.0,
-                 Rs_n=P["Rs"], Lz_n=P["Lz"], record_every=10, ramp=2e-3, th0=None, zres=0.1, harm=None, sat=None):
+                 Rs_n=P["Rs"], Lz_n=P["Lz"], record_every=10, ramp=2e-3, th0=None, zres=0.1, harm=None, sat=None, res_h=None, lead_h=1.5, res_dq=None, harm_phase=None):
     """cases: rpm, load, fault (1..12), noise.  method: none | ideal | C | V.
     force_leg: array of legs to isolate instead of the located one (misdiagnosis study).
     plaus: dict(r_thr deg, mnorm) -> if the one-period V decision is implausible, plaus_action."""
@@ -55,6 +55,8 @@ def simulate_ftc(cases, method="V", mode="ML", Vdc=360.0, fw=True, drops=None, g
     th = rng.uniform(0, 2 * np.pi, B)
     if th0 is not None: th = np.full(B, float(th0))
     harm_ph = {h: rng.uniform(0, 2 * np.pi, B) for h in harm} if harm is not None else None
+    if harm is not None and harm_phase is not None:
+        harm_ph = {h: np.full(B, float(harm_phase[h])) for h in harm}
     Is = is_ref(TL, psi_c, Ld_c, Lq_c)
     idq = np.stack([-Is * np.sin(P["delta"]), Is * np.cos(P["delta"])], 1); iz = np.zeros((B, 2))
     we = p * wm
@@ -62,6 +64,8 @@ def simulate_ftc(cases, method="V", mode="ML", Vdc=360.0, fw=True, drops=None, g
     xq = Rs * idq[:, 1] + we * (Ld * idq[:, 0] + psi - Ld_c * idq[:, 0] - psi_c)
     xz = np.zeros((B, 2)); xw = TL + P["B"] * wm
     ra = np.zeros((B, 2)); rb = np.zeros((B, 2))           # resonant states (per z axis)
+    RH = {h: [np.zeros((B, 2)), np.zeros((B, 2))] for h in (res_h or {})}   # harmonic resonant states
+    RD = {h: [np.zeros((B, 2)), np.zeros((B, 2))] for h in (res_dq or {})}  # d-q resonant states (h*we in the rotor frame)
     duty = np.full((B, 6), 0.5); duty_next = duty.copy(); did_fw = np.zeros(B)
     fault = cases["fault"].astype(int)
     fphase = np.where(fault > 0, (fault - 1) // 2, -1); fupper = (fault > 0) & ((fault - 1) % 2 == 0)
@@ -172,8 +176,16 @@ def simulate_ftc(cases, method="V", mode="ML", Vdc=360.0, fw=True, drops=None, g
                 iq_t = Tref / (p * (psi_c + (Ld_c - Lq_c) * idr))
                 iqr = np.sign(iq_t) * np.minimum(np.abs(iq_t), np.sqrt(np.maximum(Imax_c ** 2 - idr ** 2, 0)))
             ed, eq = idr - idm, iqr - iqm
-            ud_raw = g["kpdq"] * ed + xd - we * Lq_c * iqm
-            uq_raw = g["kpdq"] * eq + xq + we * (Ld_c * idm + psi_c)
+            pf_dq = ((stage == 2) & (post_mode != "") & (post_mode != "STOP"))[:, None]
+            udh = np.zeros((B, 2))
+            for h, st in RD.items():
+                th_h = h * (p * wm) * Ts; phi = lead_h * th_h
+                udh += np.where(pf_dq, np.cos(phi)[:, None] * st[0] - (np.sin(phi) * (2 / Ts) * np.sin(th_h / 2))[:, None] * st[1], 0.0)
+                wh = ((2 / Ts) * np.sin(th_h / 2))[:, None]; edq = np.stack([ed, eq], 1)
+                an = st[0] + Ts * (res_dq[h] * edq - wc * 2 * st[0] - wh ** 2 * st[1])
+                st[1] = np.where(pf_dq, st[1] + Ts * an, 0.0); st[0] = np.where(pf_dq, an, 0.0)
+            ud_raw = g["kpdq"] * ed + xd - we * Lq_c * iqm + udh[:, 0]
+            uq_raw = g["kpdq"] * eq + xq + we * (Ld_c * idm + psi_c) + udh[:, 1]
             mag = np.hypot(ud_raw, uq_raw); sc = np.minimum(1, udqmax / np.maximum(mag, 1e-9))
             ud, uq = ud_raw * sc, uq_raw * sc
             if fw:
@@ -192,7 +204,11 @@ def simulate_ftc(cases, method="V", mode="ML", Vdc=360.0, fw=True, drops=None, g
                         izr[sel] = zref_post(iabr[sel], post_k[sel], md)
                 izr = izr * np.clip((s_idx - dec_n) / max(ramp * FS, 1), 0, 1)   # ramp the z reference in
             ez = np.stack([izr.real, izr.imag], 1) - mv[:, 2:4]
-            uz_raw = g["kpz"] * ez + xz + np.where(pf[:, None], ra, 0.0)
+            uhr = np.zeros((B, 2))
+            for h, st in RH.items():      # harmonic resonant terms at h*we, delay-compensating phase lead
+                th_h = h * (p * wm) * Ts; phi = lead_h * th_h
+                uhr += np.cos(phi)[:, None] * st[0] - (np.sin(phi) * (2 / Ts) * np.sin(th_h / 2))[:, None] * st[1]
+            uz_raw = g["kpz"] * ez + xz + np.where(pf[:, None], ra + uhr, 0.0)
             rem = np.where(sc < 1, umax * zres, np.sqrt(np.maximum(umax ** 2 - (ud ** 2 + uq ** 2), 0)))   # z reserve when d-q saturates
             mz = np.hypot(uz_raw[:, 0], uz_raw[:, 1]); scz = np.minimum(1, rem / np.maximum(mz, 1e-9))[:, None]
             uz = uz_raw * scz; uz_prev = uz.copy()
@@ -202,6 +218,10 @@ def simulate_ftc(cases, method="V", mode="ML", Vdc=360.0, fw=True, drops=None, g
             wr = (p * wm)[:, None]
             ra_new = ra + Ts * (kr * ez - wc * 2 * ra - wr ** 2 * rb)
             rb = rb + Ts * ra_new; ra = np.where(pf[:, None], ra_new, 0.0); rb = np.where(pf[:, None], rb, 0.0)
+            for h, st in RH.items():      # prewarped so that the discrete oscillator resonates exactly at h*we
+                wh = ((2 / Ts) * np.sin(h * (p * wm) * Ts / 2))[:, None]
+                an = st[0] + Ts * (res_h[h] * ez - wc * 2 * st[0] - wh ** 2 * st[1])
+                st[1] = np.where(pf[:, None], st[1] + Ts * an, 0.0); st[0] = np.where(pf[:, None], an, 0.0)
             ua = ud * cs - uq * sn; ub = ud * sn + uq * cs
             vph = np.concatenate([np.stack([ua, ub], 1), uz, np.zeros((B, 2))], 1) @ T
             duty_next = np.clip(0.5 + vph / Vdc, 0, 1)

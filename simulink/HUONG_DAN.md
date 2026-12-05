@@ -50,3 +50,30 @@ plot(R.Te)
 
 ## Gửi lại để đưa vào bài
 `simulink_results.mat`, `simulink_vs_python.csv`, `fig_simulink_vs_python.pdf`, `simulink_*.csv` và kết quả `run_ftc_campaign`.
+
+## 4. Tùy chọn mới (bản 12/2026)
+Các tùy chọn sau thêm vào `erx_case_params_ftc` (mặc định giữ nguyên mô hình chính của bài):
+
+| Tùy chọn | Ý nghĩa | Ví dụ |
+|---|---|---|
+| `harm`, `harm_ph` | biên độ (pu của sức điện động cơ bản) và pha của hài bậc 5, 7, 11, 13 | JMAG: `[0.117 0.118 0.133 0.094]`; pha để `NaN` là ngẫu nhiên |
+| `sat` | hiệu chỉnh bão hòa bậc nhất theo tỉ số mô-men FEM/mô hình (1 đến 320 A, 0,50 ở 1 kA mỗi bộ dây) | `true` |
+| `Lz`, `zscale`, `kr` | điện cảm mặt z (nhà máy và bộ định vị), hệ số nhân k_p,z và k_i,z, hệ số khâu cộng hưởng | L_z FEM: `0.075e-3`, `0.25`, `375` |
+| `res_h`, `res_dq`, `lead` | khâu cộng hưởng ở 5ωe, 7ωe (mặt z) và 12ωe (trục d–q) sau tái cấu hình; góc bù trễ = lead·h·ωe·Ts | `[500 500]`, `500`, `1.5` |
+
+Ví dụ, FTC với sức điện động có hài và khâu cộng hưởng sóng hài (ngưỡng và cổng hiệu chỉnh cho trường hợp có hài):
+```matlab
+o = struct('method','V','harm',[0.117 0.118 0.133 0.094],'gamma',39.32,'m_fast',0.279, ...
+           'res_h',[500 500],'res_dq',500);
+C = erx_case_params_ftc(2500, 0.4, 3, 1, 1, o);  R = erx_run_case_ftc(C, true);
+```
+Lưu ý: khâu 12ωe ổn định đến khoảng 4000 rpm; ở tốc độ cao hơn cần giảm `lead` hoặc tắt khâu này.
+
+## 5. Kiểm chứng bản 12/2026 (GNU Octave, chế độ vòng lặp)
+`compare_ftc_with_python` chạy 7 trường hợp so với `sim_ftc.py`. Khóa được chọn, mẫu quyết định và nhánh bị cô lập trùng hoàn toàn trong cả 7 trường hợp. Sai lệch mô-men lớn nhất:
+- 4 trường hợp mô hình chính: 3·10⁻¹³ đến 1·10⁻¹² N·m, trừ ca lỗi kép + dừng an toàn (0,40 N·m, do làm tròn số ở khoảng thả nổi sau khi dừng);
+- sức điện động có hài + khâu cộng hưởng 5/7/12ωe: 3·10⁻¹² N·m;
+- bão hòa: 1·10⁻¹² N·m (trong 30 ms của ca kiểm tra, dòng chưa vượt 320 A nên hệ số bão hòa bằng 1);
+- L_z theo FEM (0,075 mH, hệ số z nhân 0,25): 6·10⁻¹³ N·m.
+
+**Chưa chạy trên MATLAB/Simulink thật.** Máy dựng bộ này không có MATLAB. Khi chạy lần đầu trên R2024a, nếu `build_erx_ftc_model` báo lỗi, gửi lại nguyên văn thông báo; trong lúc chờ có thể đặt `use_simulink = false` để chạy vòng lặp MATLAB thuần.
