@@ -1,10 +1,10 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "erx-sixphase-vsd-ftc: simulation code for VSD open-switch diagnosis and fault-tolerant operation of an asymmetrical six-phase IPMSM drive"
-version: "1.0.0"
+version: "1.1.0"
 date-released: "2026-12-05"
 license: MIT
-doi: "10.5281/zenodo.24851425"
+doi: "10.5281/zenodo.24853999"
 authors:
   - family-names: "Pham"
     given-names: "Thi Giang"
