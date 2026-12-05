@@ -3,10 +3,26 @@
   "upload_type": "software",
   "description": "Python simulator, MATLAB/Simulink kit and JMAG finite-element data supporting the manuscript 'Training-free open-switch fault diagnosis and diagnosis-triggered fault-tolerant operation of an asymmetrical six-phase IPMSM drive using the z-plane fault-voltage vector' (submitted to Engineering Research Express). All results are simulation-based.",
   "creators": [
-    {"name": "Vo, Thanh Ha", "affiliation": "University of Transport and Communications", "orcid": "0000-0003-4023-260X"},
-    {"name": "Pham, Thi Giang", "affiliation": "University of Economics - Technology for Industries; Hanoi University of Science and Technology"},
-    {"name": "Vu, Hoang Phuong", "affiliation": "Hanoi University of Science and Technology"}
+    {
+      "name": "Pham, Thi Giang",
+      "affiliation": "University of Economics - Technology for Industries; Hanoi University of Science and Technology"
+    },
+    {
+      "name": "Vu, Hoang Phuong",
+      "affiliation": "Hanoi University of Science and Technology"
+    },
+    {
+      "name": "Vo, Thanh Ha",
+      "affiliation": "University of Transport and Communications",
+      "orcid": "0000-0003-4023-260X"
+    }
   ],
   "license": "MIT",
-  "keywords": ["six-phase IPMSM", "vector space decomposition", "open-switch fault diagnosis", "fault-tolerant control", "JMAG"]
+  "keywords": [
+    "six-phase IPMSM",
+    "vector space decomposition",
+    "open-switch fault diagnosis",
+    "fault-tolerant control",
+    "JMAG"
+  ]
 }
