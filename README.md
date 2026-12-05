@@ -2,8 +2,8 @@
 
 Simulation code and data for the manuscript
 
-> P. T. Giang, V. H. Phuong, V. T. Ha, *Training-free open-switch fault diagnosis and diagnosis-triggered
-> fault-tolerant operation of an asymmetrical six-phase IPMSM drive using the z-plane fault-voltage vector*
+> P. T. Giang, V. H. Phuong, V. T. Ha, *Finite-element-calibrated, training-free open-switch diagnosis and fault-tolerant operation
+> of an asymmetrical six-phase IPMSM drive using the z-plane fault-voltage vector*
 > (submitted to Engineering Research Express).
 
 ## Contents
