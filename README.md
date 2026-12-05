@@ -1,4 +1,4 @@
-# erx-sixphase-vsd-ftc
+# erx-sixphase-vsd-ftc1
 
 Simulation code and data for the manuscript
 
