@@ -1,0 +1,26 @@
+# erx-sixphase-vsd-ftc
+
+Simulation code and data for the manuscript
+
+> V. T. Ha, P. T. Giang, V. H. Phuong, *Training-free open-switch fault diagnosis and diagnosis-triggered
+> fault-tolerant operation of an asymmetrical six-phase IPMSM drive using the z-plane fault-voltage vector*
+> (submitted to Engineering Research Express).
+
+## Contents
+| Folder | Content |
+|---|---|
+| `python/` | Vectorized simulator of the six-phase IPMSM drive (VSD model, extended inverter, PI-GA control, fault-tolerant operation), diagnosis functions and the scripts that produce every table and figure (`run_all.sh`; see `python/README.md`). `results360.json` and `results_review*.json` hold the results used in the paper. |
+| `simulink/` | MATLAB/Simulink kit of the same models (diagnosis and fault-tolerant chain), with Python reference results for cross-checking (`HUONG_DAN.md`, Vietnamese). Verified in GNU Octave loop mode against the Python models. |
+| `data_jmag/` | JMAG-Designer dual-dq finite-element results (flux linkages, torque, differential inductances) of the 100 kW machine used for the calibration. |
+
+## Requirements
+Python 3.10+, NumPy, SciPy, Matplotlib. MATLAB R2024a + Simulink (no Simscape) for the kit.
+
+## Status
+All results are simulation-based. No hardware-in-the-loop or experimental data are included.
+
+## License
+Code: MIT License (see `LICENSE`). Data in `data_jmag/`: CC BY 4.0.
+
+## Citation
+See `CITATION.cff`. The archived release has a Zenodo DOI (badge added after the first release).

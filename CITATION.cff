@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "erx-sixphase-vsd-ftc: simulation code for VSD open-switch diagnosis and fault-tolerant operation of an asymmetrical six-phase IPMSM drive"
+version: "1.0.0"
+date-released: "2026-12-05"
+license: MIT
+authors:
+  - family-names: "Vo"
+    given-names: "Thanh Ha"
+    orcid: "https://orcid.org/0000-0003-4023-260X"
+    affiliation: "University of Transport and Communications, Hanoi, Vietnam"
+  - family-names: "Pham"
+    given-names: "Thi Giang"
+    affiliation: "University of Economics - Technology for Industries; Hanoi University of Science and Technology"
+  - family-names: "Vu"
+    given-names: "Hoang Phuong"
+    affiliation: "Hanoi University of Science and Technology"
+repository-code: "https://github.com/VothanhHa-lab/erx-sixphase-vsd-ftc"
