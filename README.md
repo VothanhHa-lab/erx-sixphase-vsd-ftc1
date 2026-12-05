@@ -24,3 +24,5 @@ Code: MIT License (see `LICENSE`). Data in `data_jmag/`: CC BY 4.0.
 
 ## Citation
 See `CITATION.cff`. The archived release has a Zenodo DOI (badge added after the first release).
+
+| `hil/` | Real-time C implementation of the detector and locators (`vsd_diag.c/.h`), replay harness and HIL test plan. Regenerate `cases.bin` with `python/part27_hil_export.py`, then `gcc -O2 -std=gnu99 test_vsd_diag.c vsd_diag.c -lm`. |

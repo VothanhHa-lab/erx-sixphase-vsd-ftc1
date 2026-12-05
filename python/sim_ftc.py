@@ -28,11 +28,17 @@ def zref_post(iab, k, mode):
     return -a * u                                            # MT: y = -Im(a)
 
 
+def sat_fe(Ipk):
+    """First-order saturation factor from the JMAG torque (table tab:jmag): 1 up to the rated per-set peak
+    current (320 A, calibration point), 0.498 at 1 kA and 0.233 at 2 kA per set; applied to psi_f, L_d, L_q, L_z."""
+    return np.interp(Ipk, [0.0, 320.0, 1000.0, 2000.0], [1.0, 1.0, 0.4865 / 0.9765, 0.2272 / 0.9765])
+
+
 def simulate_ftc(cases, method="V", mode="ML", Vdc=360.0, fw=True, drops=None, gamma=4.90,
                  t_pre=0.08, t_fault=0.010, t_run=0.12, seed=0, gains="GA", kfw=300.0,
                  w_fast=2.5e-3, m_fast=0.025, plaus=None, plaus_action="SS", force_leg=None,
                  fault2=None, speed_free=True, spread=0.05, gain_spread=0.005, kr=1500.0, wc=5.0,
-                 Rs_n=P["Rs"], Lz_n=P["Lz"], record_every=10, ramp=2e-3, th0=None, zres=0.1):
+                 Rs_n=P["Rs"], Lz_n=P["Lz"], record_every=10, ramp=2e-3, th0=None, zres=0.1, harm=None, sat=None):
     """cases: rpm, load, fault (1..12), noise.  method: none | ideal | C | V.
     force_leg: array of legs to isolate instead of the located one (misdiagnosis study).
     plaus: dict(r_thr deg, mnorm) -> if the one-period V decision is implausible, plaus_action."""
@@ -48,6 +54,7 @@ def simulate_ftc(cases, method="V", mode="ML", Vdc=360.0, fw=True, drops=None, g
     wm = cases["rpm"] * 2 * np.pi / 60; wref = wm.copy(); TL = cases["load"] * P["Tmax"]
     th = rng.uniform(0, 2 * np.pi, B)
     if th0 is not None: th = np.full(B, float(th0))
+    harm_ph = {h: rng.uniform(0, 2 * np.pi, B) for h in harm} if harm is not None else None
     Is = is_ref(TL, psi_c, Ld_c, Lq_c)
     idq = np.stack([-Is * np.sin(P["delta"]), Is * np.cos(P["delta"])], 1); iz = np.zeros((B, 2))
     we = p * wm
@@ -93,12 +100,17 @@ def simulate_ftc(cases, method="V", mode="ML", Vdc=360.0, fw=True, drops=None, g
         cs, sn = np.cos(th), np.sin(th)
         iab = np.stack([idq[:, 0] * cs - idq[:, 1] * sn, idq[:, 0] * sn + idq[:, 1] * cs], 1)
         iph = np.concatenate([iab, iz, np.zeros((B, 2))], 1) @ T
+        if sat is not None:      # first-order saturation correction from the FE torque (per-set peak current, VSD scaling)
+            ssat = sat(np.maximum(np.abs(iph[:, :3]).max(1), np.abs(iph[:, 3:]).max(1)))
+        else:
+            ssat = 1.0
+        Ld_t = Ld * ssat; Lq_t = Lq * ssat; Lz_t = Lz * ssat; psi_t = psi * ssat
         if n % ctrl_every == 0:
             meas = iph * gain_err + noise * rng.standard_normal((B, 6))
             mv = meas @ T.T; zc = mv[:, 2] + 1j * mv[:, 3]
             zh[:, s_idx] = zc; uh[:, s_idx] = uz_prev[:, 0] + 1j * uz_prev[:, 1]
             if n % (ctrl_every * record_every // 10) == 0:
-                rec["Te"].append(p * (psi * idq[:, 1] + (Ld - Lq) * idq[:, 0] * idq[:, 1])); rec["wm"].append(wm.copy())
+                rec["Te"].append(p * (psi_t * idq[:, 1] + (Ld_t - Lq_t) * idq[:, 0] * idq[:, 1])); rec["wm"].append(wm.copy())
                 rec["iph"].append(iph.copy()); rec["t"].append(t)
             # ---------------- on-line detection and location ----------------
             if method in ("C", "V") and t >= t_pre:
@@ -204,10 +216,15 @@ def simulate_ftc(cases, method="V", mode="ML", Vdc=360.0, fw=True, drops=None, g
         def dphase(vp):
             va = vp.copy(); va[:, :3] -= va[:, :3].mean(1, keepdims=True); va[:, 3:] -= va[:, 3:].mean(1, keepdims=True)
             uu = va @ T.T
+            if harm is not None:
+                eh = np.zeros((B, 6)); E1 = we * psi_t / np.sqrt(3)
+                for h, amp in harm.items():
+                    eh += amp * E1[:, None] * np.cos(h * (th[:, None] - TH[None, :]) + harm_ph[h][:, None])
+                uu = uu - eh @ T.T
             udd = uu[:, 0] * cs + uu[:, 1] * sn; uqq = -uu[:, 0] * sn + uu[:, 1] * cs
-            d1 = (udd - Rs * idq[:, 0] + we * Lq * idq[:, 1]) / Ld
-            d2 = (uqq - Rs * idq[:, 1] - we * (Ld * idq[:, 0] + psi)) / Lq
-            d3 = (uu[:, 2:4] - Rs[:, None] * iz) / Lz[:, None]
+            d1 = (udd - Rs * idq[:, 0] + we * Lq_t * idq[:, 1]) / Ld_t
+            d2 = (uqq - Rs * idq[:, 1] - we * (Ld_t * idq[:, 0] + psi_t)) / Lq_t
+            d3 = (uu[:, 2:4] - Rs[:, None] * iz) / Lz_t[:, None]
             return d1, d2, d3
 
         def to_ph(d1, d2, d3):
@@ -224,7 +241,7 @@ def simulate_ftc(cases, method="V", mode="ML", Vdc=360.0, fw=True, drops=None, g
                 setm = np.where(k[:, None] < 3, np.r_[np.ones(3), np.zeros(3)][None, :], np.r_[np.zeros(3), np.ones(3)][None, :])
                 w = w - setm / 3.0; wv = w @ T.T
                 wd = wv[:, 0] * cs + wv[:, 1] * sn; wq = -wv[:, 0] * sn + wv[:, 1] * cs
-                lv = np.stack([(wd / Ld) * cs - (wq / Lq) * sn, (wd / Ld) * sn + (wq / Lq) * cs, wv[:, 2] / Lz, wv[:, 3] / Lz, 0 * wd, 0 * wd], 1) @ T
+                lv = np.stack([(wd / Ld_t) * cs - (wq / Lq_t) * sn, (wd / Ld_t) * sn + (wq / Lq_t) * cs, wv[:, 2] / Lz_t, wv[:, 3] / Lz_t, 0 * wd, 0 * wd], 1) @ T
                 gk = dt * lv[rows, k]
                 Vdf = drops["Vf0"] + drops["rd"] * np.abs(ik); newv = vnorm_k.copy()
                 up = fm & fupper & (ik >= 0) & (inext > 0); inext_d = inext + gk * (-Vdf - vnorm_k)
@@ -261,7 +278,7 @@ def simulate_ftc(cases, method="V", mode="ML", Vdc=360.0, fw=True, drops=None, g
                 vp = vpole[ob] + np.where(fl[ob], dv, 0.0)
                 vpole[ob] = np.where(fl[ob], np.clip(vp, -vD[ob], Vdc + vD[ob]), vpole[ob])
         did, diq, diz = dphase(vpole)
-        Te = p * (psi * idq[:, 1] + (Ld - Lq) * idq[:, 0] * idq[:, 1])
+        Te = p * (psi_t * idq[:, 1] + (Ld_t - Lq_t) * idq[:, 0] * idq[:, 1])
         idq = idq + dt * np.stack([did, diq], 1); iz = iz + dt * diz
         if speed_free and t >= t_pre:
             wm = wm + dt * (Te - TL - P["B"] * wm) / P["J"]
