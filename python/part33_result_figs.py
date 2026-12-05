@@ -18,10 +18,11 @@ F = json.load(open("fa_traces.json")); g1 = R["gamma1"]
 fig, ax = plt.subplots(1, 2, figsize=(7.0, 2.6))
 t = np.array(F["t"]); J = np.array(F["J"]); w = np.array(F["w"])
 a2 = ax[0].twinx()
-a2.plot(t, w[0], color="k", lw=1.5); a2.set_ylabel("speed (rpm)", color="k")
+hs, = a2.plot(t, w[0], color="k", lw=1.5, label="speed"); a2.set_ylabel("speed (rpm)", color="k")
 ax[0].plot(t, J[0] / g1, color="#1f5fa8", lw=1.5, label=r"$J_z/\gamma$")
 ax[0].axhline(1.0, color="#c0392b", ls="--", lw=1.5, label="threshold")
-ax[0].set_ylim(0, 1.3); ax[0].set_xlabel("time (s)"); ax[0].set_ylabel(r"$J_z/\gamma$"); ax[0].legend(loc="upper right", fontsize=7)
+ax[0].set_ylim(0, 1.3); ax[0].set_xlabel("time (s)"); ax[0].set_ylabel(r"$J_z/\gamma$")
+h1, l1 = ax[0].get_legend_handles_labels(); ax[0].legend(h1 + [hs], l1 + ["speed"], loc="lower right", fontsize=7, framealpha=1)
 ax[0].set_zorder(a2.get_zorder() + 1); ax[0].patch.set_visible(False)
 ax[0].set_title("(a) healthy run with speed and load transients", fontsize=8, loc="left")
 t0 = R["delay_cal"]["t0_mean"]; dm, dx = [], []
@@ -34,7 +35,7 @@ ax[1].plot(sp, Te / 8 + t0, "--", color="#1f5fa8", lw=1.5, label=r"model $T_e/8+
 ax[1].plot(sp, Te / 2 + t0, ":", color="k", lw=1.5, label=r"model maximum $T_e/2+t_0$")
 ax[1].set_xlabel("speed (rpm)"); ax[1].set_ylabel("detection delay (ms)"); ax[1].legend(fontsize=7)
 ax[1].set_title("(b) delay at 0.6 of rated torque, 1 A noise", fontsize=8, loc="left")
-for a_ in ax: a_.grid(alpha=0.3)
+ax[0].grid(color="k", ls=":", lw=0.3); ax[1].grid(color="k", ls=":", lw=0.3)
 fig.tight_layout(); fig.savefig(OUT + "fig_res_detect.pdf"); plt.close(fig)
 print("delay mean per speed", np.round(dm, 2), "max", np.round(dx, 2))
 

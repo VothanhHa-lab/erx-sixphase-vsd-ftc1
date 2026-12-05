@@ -39,6 +39,6 @@ for a_, yl in zip(ax[:, 0], ["set ABC (A)", "$z$ current (A)", "$J_z$ (A)", "$T_
 for a_, yl in zip(ax[:, 1], ["$i_{z1}$ (A)", r"$|\bar{i}_z|$ (A)", r"$|\bar{u}^*_z|$ (V)", "$T_e$ (N m)"]): a_.set_ylabel(yl)
 for a_ in ax.flat: a_.axvline(40, color="k", ls=":", lw=1.5); a_.grid(alpha=0.25)
 for j in range(2): ax[3, j].set_xlabel("time (ms)")
-for a_, loc in [(ax[0, 0], "upper left"), (ax[1, 0], "lower left"), (ax[2, 0], "upper left"), (ax[3, 0], "lower left"), (ax[1, 1], "upper left")]: a_.legend(fontsize=7, loc=loc)
+for a_, loc in [(ax[0, 0], "upper left"), (ax[1, 0], "lower left"), (ax[2, 0], "upper left"), (ax[3, 0], "lower left"), (ax[0, 1], "upper left"), (ax[1, 1], "upper left")]: a_.legend(fontsize=7, loc=loc)
 for i, l in enumerate("abcdefgh"): ax.flat[i].text(-0.2, 1.02, l, transform=ax.flat[i].transAxes, fontweight="bold")
 fig.tight_layout(); fig.savefig("figures/fig_fault_demo.pdf")
