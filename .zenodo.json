@@ -1,7 +1,7 @@
 {
   "title": "erx-sixphase-vsd-ftc: simulation code for VSD open-switch diagnosis and fault-tolerant operation of an asymmetrical six-phase IPMSM drive",
   "upload_type": "software",
-  "description": "Python simulator, MATLAB/Simulink kit and JMAG finite-element data supporting the manuscript 'Finite-element-calibrated, training-free open-switch diagnosis and fault-tolerant operation of an asymmetrical six-phase IPMSM drive using the z-plane fault-voltage vector' (submitted to Engineering Research Express). All results are simulation-based.",
+  "description": "Python simulator, MATLAB/Simulink kit and JMAG finite-element data supporting the manuscript 'Open-switch fault diagnosis and fault-tolerant control of a finite-element-modelled six-phase interior PMSM drive using the z-plane fault-voltage vector' (submitted to Engineering Research Express). All results are simulation-based.",
   "creators": [
     {
       "name": "Pham, Thi Giang",
