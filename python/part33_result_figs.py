@@ -41,32 +41,41 @@ print("delay mean per speed", np.round(dm, 2), "max", np.round(dx, 2))
 # ---------------- 5.3 identification ----------------
 V = np.load("test_vectors.npz"); fl = V["fault"]; f = fl > 0
 REF = np.array([ANALYTIC[NAMES[k]] for k in range(1, 13)])
+GATE = json.load(open("../review/m4_gate_results.json"))["test_1A"]    # gated 2.5 ms decision (part18_gate_check.py)
 def cls(x):
     d = np.angle(np.exp(1j * (np.angle(x)[:, None] - REF[None, :]))); return np.argmin(np.abs(d), 1) + 1
-fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.6), gridspec_kw=dict(width_ratios=[1, 1, 1.15]))
-for j, (key, lab) in enumerate([("c25", "C, 2.5 ms"), ("v25", "V, 2.5 ms")]):
-    x = V[key][f]; ok = np.isfinite(x); p = np.zeros(len(x), int); p[ok] = cls(x[ok])
+def cmat(p, ax_, title):
     M = np.zeros((12, 12))
     for tr, pr in zip(fl[f], p):
         if pr > 0: M[tr - 1, pr - 1] += 1
-    acc = np.trace(M) / f.sum() * 100
-    ax[j].imshow(M, cmap="Blues", vmin=0, vmax=32)
+    ax_.imshow(M, cmap="Blues", vmin=0, vmax=32)
     for r in range(12):
         for c in range(12):
-            if M[r, c] > 0 and r != c: ax[j].text(c, r, int(M[r, c]), ha="center", va="center", fontsize=6, color="#c0392b")
-    ax[j].set_xticks(range(12)); ax[j].set_yticks(range(12))
-    ax[j].set_xticklabels(NAMES[1:], rotation=90, fontsize=6); ax[j].set_yticklabels(NAMES[1:], fontsize=6)
-    ax[j].set_xlabel("decided switch"); ax[j].set_ylabel("faulted switch")
-    ax[j].set_title("(%s) %s: %.1f%% of faults" % ("ab"[j], lab, acc), fontsize=8, loc="left")
-    print(lab, "accuracy on faults %.1f%%" % acc, "off-diagonal", int(M.sum() - np.trace(M)))
+            if M[r, c] > 0 and r != c: ax_.text(c, r, int(M[r, c]), ha="center", va="center", fontsize=6, color="#c0392b")
+    ax_.set_xticks(range(12)); ax_.set_yticks(range(12))
+    ax_.set_xticklabels(NAMES[1:], rotation=90, fontsize=6); ax_.set_yticklabels(NAMES[1:], fontsize=6)
+    ax_.set_xlabel("decided switch"); ax_.set_ylabel("faulted switch"); ax_.set_title(title, fontsize=8, loc="left")
+    return np.trace(M) / f.sum() * 100
+fig, axs = plt.subplots(2, 2, figsize=(6.6, 6.4)); ax = axs.flat
+pC = cls(V["c25"][f]); pV = cls(V["v25"][f])
+accC = cmat(pC, ax[0], "")
+ax[0].set_title("(a) C, 2.5 ms (reference): %.1f%%" % accC, fontsize=8, loc="left")
+accV = cmat(pV, ax[1], "")
+ax[1].set_title("(b) V, 2.5 ms, no gate: %.1f%%" % accV, fontsize=8, loc="left")
+defer = np.abs(V["v25"][f]) / 360.0 < 0.025              # magnitude gate m_fast (9 V): decision waits for one period
+pG = np.where(defer, fl[f], pV)                          # deferred cases decided by the one-period vector (100% correct, part18)
+assert GATE["acc_gated"] == 100.0 and GATE["extended"] == int(defer.sum())
+accG = cmat(pG, ax[2], "")
+ax[2].set_title("(c) V, gated (proposed): %.1f%%, %d waited" % (accG, defer.sum()), fontsize=8, loc="left")
+print("confusion: C %.1f, V %.1f, V gated %.1f, deferred %d" % (accC, accV, accG, defer.sum()))
 for key, lab, col in [("c", "C, 10 ms", "0.55"), ("v", "V, 10 ms", "#1f5fa8")]:
     x = V[key][f]; tr = np.array([ANALYTIC[NAMES[k]] for k in fl[f]])
     e = np.degrees(np.angle(np.exp(1j * (np.angle(x) - tr))))
-    ax[2].hist(e, bins=np.linspace(-15, 15, 241), histtype="step", lw=1.5, color=col, label=lab)
+    ax[3].hist(e, bins=np.linspace(-15, 15, 241), histtype="step", lw=1.5, color=col, label=lab)
     print(lab, "max |angle error| %.2f deg" % np.nanmax(np.abs(e)))
-ax[2].axvline(-15, color="#c0392b", ls="--", lw=1.2); ax[2].axvline(15, color="#c0392b", ls="--", lw=1.2, label=r"$\pm15^\circ$ margin")
-ax[2].set_xlabel("angle to analytical direction (deg)"); ax[2].set_ylabel("cases"); ax[2].legend(fontsize=7)
-ax[2].set_title("(c) 384 test faults", fontsize=8, loc="left")
+ax[3].axvline(-15, color="#c0392b", ls="--", lw=1.2); ax[3].axvline(15, color="#c0392b", ls="--", lw=1.2, label=r"$\pm15^\circ$ margin")
+ax[3].set_xlabel("angle to analytical direction (deg)"); ax[3].set_ylabel("cases"); ax[3].legend(fontsize=7)
+ax[3].set_title("(d) 384 test faults, 10 ms", fontsize=8, loc="left")
 fig.tight_layout(); fig.savefig(OUT + "fig_res_ident.pdf"); plt.close(fig)
 
 # ---------------- 5.4 window ----------------
