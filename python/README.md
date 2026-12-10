@@ -24,7 +24,7 @@ finite-element model; all paper results use the 360 V design voltage.
   (leg isolation with diode/floating legs, ML/MT/SS post-fault z references, PI + resonant z control, derated limit).
 - `ftc_metrics.py` — torque dip, torque error, speed dip, ripple, mean torque, peak current, over-current time, loss ratio.
 - `part15.py` — fault-tolerant campaign at 360 V (scenarios A and B, wrong isolation, double faults); `part16_traces.py` — traces of figure fig_ftc.
-- The Simulink R2024a kit (separate archive) contains the same model as MATLAB Function blocks and a noise-free check against `sim_ftc.py`.
+- `../simulink/` contains the same models for MATLAB/Simulink R2024a, checked against `sim_ftc.py` in GNU Octave (MATLAB-loop mode); it has not yet been run in Simulink.
 - `make_figs.py` — all result figures (written to `figures/`).
 - `results360.json` — results used in the paper (`results.json`: superseded 700 V campaign, kept for reference).
 - `gen_ftc_reference.py` — writes `python_ftc_reference.json` for the Simulink kit.
@@ -44,3 +44,11 @@ trade-off table (k_gamma, persistence) is computed from the same runs.
 - `data_jmag/` — JMAG dual-dq study (G3 pilot: torque, ripple, per-set flux linkages; 4x4 differential inductance matrix) used in table `tab:jmag` and the set-coupling paragraph; `fig_jmag_flux.pdf` is composed from the JMAG flux-density plots of cases G3P_017 and G3P_019.
 
 `part32_fig_fault_demo.py` draws figure 6 of the paper (fault signature with PI-GA at 0.6 load, both controllers at 0.05 load). Run it after `make_figs.py`, whose first figure is the older two-column version.
+
+Further scripts used in the paper:
+- `part28b_fem_lz_tables.py` — accuracy table with the finite-element z-plane inductance (writes `results_fem_lz_tables.json`).
+- `part34_m4m5_review.py` — Wilson 95 % intervals and exact McNemar tests on paired decisions; calibration of the centroid gate (writes `results_review_v52_m4m5.json`).
+- `part35_m5_ftc_cgated.py` — fault-tolerant chain with the gated current-centroid trigger, scenarios A and B (writes `results_review_v52_m5_ftc.json`).
+- `part36_m5_harm_gate.py` — gated centroid and gated fault-voltage vector with the JMAG harmonic back-EMF (writes `results_review_v52_m5_harm.json`).
+- `part37_three_outcomes.py`, `part37b_fig_three_outcomes.py` — three outcomes of one open-switch fault (writes `three_outcomes.npz` and figure `fig_three_outcomes.pdf`).
+- Intermediate data: `vvec_decomp.npz`, `fa_traces.json`, `ftc_traces.npz`, `bound_cases.npy`, `bound_cases2.npy`, `test_vectors.npz`, `demo.json`.
