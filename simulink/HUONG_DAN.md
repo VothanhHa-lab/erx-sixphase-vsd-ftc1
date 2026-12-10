@@ -46,10 +46,7 @@ plot(R.Te)
 ## Đã kiểm tra trước khi giao (GNU Octave, chế độ vòng lặp)
 - **Mô hình chẩn đoán** so với `sim6.py` (nghịch lưu lý tưởng, 360 V, FW, dự trữ z), lỗi AU, 3000 rpm, 0,6 pu, không nhiễu: sai lệch dòng đo 4·10⁻¹³ A, điện áp z 6·10⁻¹² V.
 - **Mô hình chịu lỗi** so với `sim_ftc.py` trên 4 trường hợp (`compare_ftc_with_python`): khóa quyết định, mẫu quyết định và nhánh cô lập trùng hoàn toàn; sai lệch mô-men lớn nhất 5·10⁻¹³, 4·10⁻¹³ và 1·10⁻¹² N·m ở ba trường hợp lỗi đơn (kể cả 2500 rpm/0,75 pu tải nặng); ở trường hợp lỗi kép + dừng an toàn, mô-men trùng tới 4·10⁻¹³ N·m cho đến lúc dừng. Sau khi dừng, cả 12 van đều khóa, dòng pha gần bằng không và các nhánh đổi qua lại giữa dẫn điốt và thả nổi; trạng thái này nhạy với làm tròn số (chỉ cần nhiễu 10⁻¹² A trong chính mô hình MATLAB cũng làm mô-men lệch khoảng 0,4 N·m). Vì vậy đoạn sau khi dừng được so bằng giá trị trung bình và RMS: 0,016/0,004 N·m và 1,395/1,397 N·m (MATLAB/Python).
-- **Chưa chạy trên Simulink thật** (máy dựng không có MATLAB). Nếu `build_erx_model` hoặc `build_erx_ftc_model` báo lỗi, gửi lại nguyên văn thông báo; trong lúc chờ có thể đặt `use_simulink = false`.
-
-## Gửi lại để đưa vào bài
-`simulink_results.mat`, `simulink_vs_python.csv`, `fig_simulink_vs_python.pdf`, `simulink_*.csv` và kết quả `run_ftc_campaign`.
+- **Chưa chạy trong Simulink:** bộ này mới được kiểm tra bằng GNU Octave ở chế độ vòng lặp MATLAB (`use_simulink = false`).
 
 ## 4. Tùy chọn mới (bản 12/2026)
 Các tùy chọn sau thêm vào `erx_case_params_ftc` (mặc định giữ nguyên mô hình chính của bài):
@@ -76,7 +73,7 @@ Lưu ý: khâu 12ωe ổn định đến khoảng 4000 rpm; ở tốc độ cao 
 - bão hòa: 1·10⁻¹² N·m (trong 30 ms của ca kiểm tra, dòng chưa vượt 320 A nên hệ số bão hòa bằng 1);
 - L_z theo FEM (0,075 mH, hệ số z nhân 0,25): 6·10⁻¹³ N·m.
 
-**Chưa chạy trên MATLAB/Simulink thật.** Máy dựng bộ này không có MATLAB. Khi chạy lần đầu trên R2024a, nếu `build_erx_ftc_model` báo lỗi, gửi lại nguyên văn thông báo; trong lúc chờ có thể đặt `use_simulink = false` để chạy vòng lặp MATLAB thuần.
+**Chưa chạy trong Simulink.** Các kiểm tra trên dùng GNU Octave ở chế độ vòng lặp MATLAB (`use_simulink = false`).
 
 ## 6. Vẽ lại các hình chính của bài báo
 
